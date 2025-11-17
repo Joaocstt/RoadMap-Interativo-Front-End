@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <title>Roadmap Front‑End Interativo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-50">
+
+<div x-data="roadmapApp()" class="max-w-6xl mx-auto px-4 py-8 md:py-12">
+    <!-- HEADER -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">Roadmap Front‑End Interativo</h1>
+            <p class="mt-1 text-zinc-400 text-sm md:text-base max-w-xl">O que vamos aprender e praticar em cada etapa da trilha de Front‑End.</p>
+        </div>
+
+        <!-- Toggle de visualização -->
+        <div class="flex items-center gap-2 text-xs md:text-sm">
+            <span :class="viewMode === 'fases' ? 'text-emerald-400 font-semibold' : 'text-zinc-400'">Fases</span>
+            <button @click="toggleView()" class="relative inline-flex h-7 w-12 items-center rounded-full bg-zinc-800 border border-zinc-700 transition">
+                <span class="inline-block h-5 w-5 transform rounded-full bg-emerald-400 shadow shadow-emerald-500/50 transition" :class="viewMode === 'fases' ? 'translate-x-1' : 'translate-x-6'"></span>
+            </button>
+            <span :class="viewMode === 'projetos' ? 'text-emerald-400 font-semibold' : 'text-zinc-400'">Projetos</span>
+        </div>
+    </header>
+
+    <!-- PROGRESSO -->
+    <section class="mb-8">
+        <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
+            <span>Seu progresso na trilha</span>
+            <span x-text="`${selectedPhaseIndex + 1} / ${phases.length} fases`"></span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-violet-400 transition-all duration-500" :style="`width: ${progressPercent()}%`"></div>
+        </div>
+    </section>
+
+    <div class="grid lg:grid-cols-[1.7fr,1.3fr] gap-6">
+        <!-- COLUNA ESQUERDA -->
+        <main>
+            <!-- MODO FASES -->
+            <template x-if="viewMode === 'fases'">
+                <div class="space-y-5">
+                    <!-- Timeline horizontal -->
+                    <div class="hidden md:flex items-center justify-between gap-2 mb-4">
+                        <template x-for="(fase, index) in phases" :key="index">
+                            <button @click="selectPhase(index)" class="group flex-1 flex flex-col items-center">
+                                <div class="w-8 h-8 flex items-center justify-center rounded-full border text-xs font-semibold transition group-hover:scale-105" :class="index === selectedPhaseIndex ? 'bg-emerald-500 text-black border-emerald-400 shadow shadow-emerald-500/60' : 'bg-zinc-900 border-zinc-600 text-zinc-300'">
+                                    <span x-text="index + 1"></span>
+                                </div>
+                                <span class="mt-1 text-[0.65rem] uppercase tracking-wide" :class="index === selectedPhaseIndex ? 'text-emerald-300' : 'text-zinc-500'" x-text="fase.etiqueta"></span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- Lista de fases (cards expansíveis) -->
+                    <template x-for="(fase, index) in phases" :key="fase.nome">
+                        <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 backdrop-blur shadow-xl shadow-black/40 overflow-hidden">
+                            <button @click="togglePhase(index)" class="w-full flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:py-4 hover:bg-zinc-900/90 transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 flex items-center justify-center rounded-full text-lg" :class="fase.badgeColor">
+                                        <span x-text="fase.icone"></span>
+                                    </div>
+                                    <div class="text-left">
+                                        <p class="text-[0.65rem] uppercase tracking-wide text-zinc-400" x-text="fase.etiqueta"></p>
+                                        <h2 class="text-base md:text-lg font-semibold" x-text="fase.nome"></h2>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span class="text-[0.65rem] text-zinc-500" x-text="fase.nivel"></span>
+                                    <svg class="w-4 h-4 text-zinc-400 transition-transform" :class="openPhase === index ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+                                    </svg>
+                                </div>
+                            </button>
+
+                            <!-- Conteúdo da fase -->
+                            <div x-show="openPhase === index" x-collapse class="border-t border-zinc-800 px-4 pb-4 pt-3 md:px-5 md:pb-5 md:pt-4 text-sm">
+                                <p class="text-zinc-300 mb-3" x-text="fase.descricao"></p>
+
+                                <!-- Tópicos principais -->
+                                <div class="mb-3">
+                                    <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-1">O que você aprende aqui:</h3>
+                                    <ul class="text-zinc-200 space-y-1.5">
+                                        <template x-for="topico in fase.topicos" :key="topico">
+                                            <li class="flex items-start gap-2"><span class="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span x-text="topico"></span></li>
+                                        </template>
+                                    </ul>
+                                </div>
+
+                                <!-- Projetos sugeridos da fase -->
+                                <div class="mb-3">
+                                    <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-1">Projetos para treinar:</h3>
+                                    <div class="grid md:grid-cols-2 gap-2.5">
+                                        <template x-for="proj in fase.projetos" :key="proj.nome">
+                                            <button @click="showProjectPreview(proj)" class="group text-left rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 hover:border-emerald-400/70 hover:bg-zinc-900/90 transition">
+                                                <p class="text-xs font-semibold text-emerald-300 mb-0.5" x-text="proj.tipo"></p>
+                                                <p class="text-sm font-medium text-zinc-50 group-hover:text-emerald-100" x-text="proj.nome"></p>
+                                                <p class="text-[0.7rem] text-zinc-400 mt-1 line-clamp-2" x-text="proj.resumo"></p>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- Stack da fase -->
+                                <div class="flex flex-wrap gap-1.5">
+                                    <template x-for="stack in fase.stack" :key="stack">
+                                        <span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[0.65rem] text-zinc-300 border border-zinc-700"><span>⚙️</span> <span x-text="stack"></span></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </section>
+                    </template>
+                </div>
+            </template>
+
+            <!-- MODO PROJETOS -->
+            <template x-if="viewMode === 'projetos'">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-sm font-semibold text-zinc-300 uppercase tracking-wide">Ideias de projetos por dificuldade</h2>
+                        <select x-model="filterDifficulty" class="bg-zinc-900 border border-zinc-700 text-xs rounded-lg px-2 py-1 text-zinc-200">
+                            <option value="todos">Todos</option>
+                            <option value="iniciante">Iniciante</option>
+                            <option value="intermediario">Intermediário</option>
+                            <option value="avancado">Avançado</option>
+                        </select>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-3">
+                        <template x-for="proj in filteredProjects()" :key="proj.nome">
+                            <button @click="showProjectPreview(proj)" class="text-left rounded-2xl border border-zinc-800 bg-zinc-900/80 hover:border-emerald-400/70 hover:bg-zinc-900 transition p-4 flex flex-col justify-between">
+                                <div>
+                                    <p class="text-[0.7rem] uppercase tracking-wide font-semibold mb-1" :class="proj.dificuldade === 'iniciante' ? 'text-emerald-300' : proj.dificuldade === 'intermediario' ? 'text-sky-300' : 'text-rose-300'" x-text="proj.badgeNivel"></p>
+                                    <h3 class="text-sm font-semibold mb-1" x-text="proj.nome"></h3>
+                                    <p class="text-xs text-zinc-400 mb-2 line-clamp-3" x-text="proj.resumo"></p>
+                                </div>
+                                <div class="flex flex-wrap gap-1 mt-1">
+                                    <template x-for="tag in proj.stack" :key="tag">
+                                        <span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[0.65rem] text-zinc-300 border border-zinc-700"><span x-text="tag"></span></span>
+                                    </template>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </main>
+
+        <!-- COLUNA DIREITA: PRÉVIA DO PROJETO SELECIONADO -->
+        <aside class="rounded-2xl border border-zinc-800 bg-zinc-900/70 backdrop-blur shadow-xl shadow-black/40 p-4 md:p-5 flex flex-col">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-400 mb-2">Prévia do projeto selecionado</h2>
+
+            <template x-if="!selectedProject">
+                <div class="flex-1 flex flex-col items-center justify-center text-center text-zinc-500 text-sm">
+                    <div class="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center mb-3">
+                        <span class="text-2xl">👆</span>
+                    </div>
+                    <p>Clique em um projeto em qualquer fase para ver a prévia aqui.</p>
+                </div>
+            </template>
+
+            <template x-if="selectedProject">
+                <div class="flex-1 flex flex-col">
+                    <div class="mb-3">
+                        <p class="text-[0.7rem] uppercase tracking-wide font-semibold mb-1" :class="selectedProject.dificuldade === 'iniciante' ? 'text-emerald-300' : selectedProject.dificuldade === 'intermediario' ? 'text-sky-300' : 'text-rose-300'" x-text="selectedProject.badgeNivel"></p>
+                        <h3 class="text-lg font-semibold mb-1" x-text="selectedProject.nome"></h3>
+                        <p class="text-xs text-zinc-400 mb-2" x-text="`Fase recomendada: ${selectedProject.fase}`"></p>
+                        <p class="text-sm text-zinc-200 mb-3" x-text="selectedProject.descricaoLonga"></p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h4 class="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-1">Funcionalidades sugeridas:</h4>
+                        <ul class="text-xs text-zinc-200 space-y-1.5">
+                            <template x-for="feat in selectedProject.funcionalidades" :key="feat">
+                                <li class="flex items-start gap-2"><span class="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span x-text="feat"></span></li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <h4 class="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-1">Tecnologias:</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <template x-for="tag in selectedProject.stack" :key="tag">
+                                <span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[0.65rem] text-zinc-200 border border-zinc-700"><span x-text="tag"></span></span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto pt-3 border-t border-zinc-800">
+                        <p class="text-[0.7rem] text-zinc-400 mb-1">Próximo passo sugerido:</p>
+                        <p class="text-xs text-zinc-200" x-text="selectedProject.nextStep"></p>
+                    </div>
+                </div>
+            </template>
+        </aside>
+    </div>
+</div>
+
+<script>
+    function roadmapApp() {
+        const phases = [
+            {
+                icone: '🌐',
+                etiqueta: 'Fundamentos',
+                nome: 'Fundamentos da Web',
+                nivel: 'Nível: Iniciante',
+                badgeColor: 'bg-emerald-500 text-black',
+                descricao: 'Base sólida de HTML, CSS, semântica, acessibilidade e ferramentas do navegador. Você aprende a construir páginas estáticas responsivas e bem estruturadas.',
+                topicos: [
+                    'HTML5 semântico (section, article, nav, main, header, footer)',
+                    'Boas práticas de Acessibilidade (alt, labels, landmarks)',
+                    'CSS básico: seletores, cascata, box model, cores, fontes',
+                    'Responsividade inicial: unidades relativas e media queries',
+                    'DevTools (Elements, Network, Lighthouse) e Git básico',
+                ],
+                stack: ['HTML5', 'CSS3', 'A11y', 'DevTools', 'Git'],
+                projetos: [
+                    {
+                        nome: 'Portfolio Estático Acessível',
+                        tipo: 'Mini‑projeto',
+                        resumo: 'Uma página de apresentação com HTML semântico e foco em A11y.',
+                        fase: 'Fundamentos da Web',
+                        dificuldade: 'iniciante',
+                        badgeNivel: 'Iniciante • HTML/CSS',
+                        descricaoLonga: 'Crie um portfolio de uma página com seções claras (sobre, projetos, contato), navegação por âncoras e checagem no Lighthouse de acessibilidade.',
+                        funcionalidades: [
+                            'Estrutura semântica com landmarks',
+                            'Navegação por teclado e foco visível',
+                            'Layout responsivo básico',
+                        ],
+                        stack: ['HTML', 'CSS', 'A11y'],
+                        nextStep: 'Adicionar um formulário de contato com validação nativa do HTML5.'
+                    },
+                    {
+                        nome: 'Landing Page Responsiva',
+                        tipo: 'Mini‑projeto',
+                        resumo: 'Página promocional com herói, grid de features e rodapé.',
+                        fase: 'Fundamentos da Web',
+                        dificuldade: 'iniciante',
+                        badgeNivel: 'Iniciante • CSS Layout',
+                        descricaoLonga: 'Monte uma landing responsiva com foco em tipografia, espaçamento e hierarquia visual. Use utilitários do Tailwind (opcional).',
+                        funcionalidades: [
+                            'Hero com CTA',
+                            'Seção de features em grid',
+                            'Footer com links',
+                        ],
+                        stack: ['HTML', 'CSS', 'Tailwind (opcional)'],
+                        nextStep: 'Explorar Flexbox e CSS Grid para aprimorar o layout.'
+                    }
+                ]
+            },
+            {
+                icone: '🎛️',
+                etiqueta: 'Layouts',
+                nome: 'CSS de Verdade',
+                nivel: 'Nível: Iniciante/Intermediário',
+                badgeColor: 'bg-sky-500 text-black',
+                descricao: 'Domine Flexbox, Grid, responsividade avançada, variáveis CSS e utilitários com Tailwind. Padrões de design consistentes e escaláveis.',
+                topicos: [
+                    'Flexbox e CSS Grid (áreas, auto‑fit/auto‑fill)',
+                    'Responsividade avançada e mobile‑first',
+                    'Variáveis CSS e design tokens',
+                    'Tailwind CSS: utilitários e composição',
+                    'Boas práticas de componentização de estilos'
+                ],
+                stack: ['Flexbox', 'Grid', 'Tailwind', 'Design tokens'],
+                projetos: [
+                    {
+                        nome: 'Dashboard Estático',
+                        tipo: 'Projeto prático',
+                        resumo: 'Layout de dashboard com cards, tabelas e barra lateral.',
+                        fase: 'CSS de Verdade',
+                        dificuldade: 'intermediario',
+                        badgeNivel: 'Intermediário • Layout',
+                        descricaoLonga: 'Crie um dashboard fluido com Grid e Flex, incluindo header fixo e sidebar colapsável (somente CSS + um pouco de JS para o toggle).',
+                        funcionalidades: ['Grid responsivo de cards', 'Tabela com overflow', 'Sidebar colapsável'],
+                        stack: ['HTML', 'CSS', 'Tailwind'],
+                        nextStep: 'Adicionar dark mode com prefers‑color‑scheme ou classes.'
+                    },
+                    {
+                        nome: 'Design System CSS',
+                        tipo: 'Projeto prático',
+                        resumo: 'Pequeno catálogo de componentes estilizados reutilizáveis.',
+                        fase: 'CSS de Verdade',
+                        dificuldade: 'intermediario',
+                        badgeNivel: 'Intermediário • UI',
+                        descricaoLonga: 'Implemente botões, badges, cards e formulários com tokens e variáveis CSS, documentando estados (hover/focus/disabled).',
+                        funcionalidades: ['Tokens/variáveis CSS', 'Componentes com estados', 'Documentação simples'],
+                        stack: ['CSS', 'Tailwind', 'A11y'],
+                        nextStep: 'Publicar como biblioteca simples ou copiar para projetos futuros.'
+                    }
+                ]
+            },
+            {
+                icone: '🟨',
+                etiqueta: 'JS Essencial',
+                nome: 'JavaScript Básico',
+                nivel: 'Nível: Iniciante',
+                badgeColor: 'bg-amber-500 text-black',
+                descricao: 'Fundamentos da linguagem, DOM, eventos e módulos. Conheça o runtime do navegador e manipule a página com segurança.',
+                topicos: [
+                    'Tipos, escopo e funções',
+                    'DOM e eventos (addEventListener)',
+                    'Fetch básico e JSON',
+                    'Módulos ES e organização',
+                    'Armazenamento local (localStorage/sessionStorage)'
+                ],
+                stack: ['JavaScript', 'DOM', 'Fetch'],
+                projetos: [
+                    {
+                        nome: 'To‑Do List com DOM',
+                        tipo: 'Mini‑app',
+                        resumo: 'Lista de tarefas com CRUD no localStorage.',
+                        fase: 'JavaScript Básico',
+                        dificuldade: 'iniciante',
+                        badgeNivel: 'Iniciante • JS DOM',
+                        descricaoLonga: 'Implemente adicionar/editar/remover tarefas, persistindo no localStorage e mantendo o estado após reload.',
+                        funcionalidades: ['CRUD local', 'Filtros (todas/feitas/pendentes)', 'Acessibilidade do teclado'],
+                        stack: ['JS', 'DOM', 'localStorage'],
+                        nextStep: 'Separar o código em módulos com imports/exports.'
+                    },
+                    {
+                        nome: 'Galeria via API Pública',
+                        tipo: 'Mini‑app',
+                        resumo: 'Consuma uma API (ex.: fotos) e liste com paginação simples.',
+                        fase: 'JavaScript Básico',
+                        dificuldade: 'iniciante',
+                        badgeNivel: 'Iniciante • Fetch',
+                        descricaoLonga: 'Use fetch para obter dados, trate loading/erro e renderize cartões com paginação/scroll infinito básico.',
+                        funcionalidades: ['Loading/erro', 'Paginação/scroll infinito', 'Templates de item'],
+                        stack: ['JS', 'Fetch', 'HTML/CSS'],
+                        nextStep: 'Adicionar busca e filtros por palavra‑chave.'
+                    }
+                ]
+            },
+            {
+                icone: '⚙️',
+                etiqueta: 'JS Moderno',
+                nome: 'JavaScript Moderno + APIs',
+                nivel: 'Nível: Intermediário',
+                badgeColor: 'bg-violet-500 text-black',
+                descricao: 'ES6+, async/await, promises, imutabilidade e boas práticas. Comunicação robusta com APIs e arquitetura em camadas.',
+                topicos: [
+                    'ES6+: let/const, arrow, destructuring, spread/rest',
+                    'Promises e async/await (controle de concorrência)',
+                    'Módulos, serviços e camadas (UI/Domain/Data)',
+                    'Tratamento de erros e retries',
+                    'Padrões simples (Observer, Pub/Sub)'
+                ],
+                stack: ['ESNext', 'Arquitetura', 'APIs'],
+                projetos: [
+                    {
+                        nome: 'Catálogo com Filtros e Favoritos',
+                        tipo: 'Projeto prático',
+                        resumo: 'SPA vanilla pequena consumindo API e salvando favoritos.',
+                        fase: 'JavaScript Moderno + APIs',
+                        dificuldade: 'intermediario',
+                        badgeNivel: 'Intermediário • SPA Vanilla',
+                        descricaoLonga: 'Implemente camadas (services e UI), tratamento de erros, loading esquelético e favoritos persistidos.',
+                        funcionalidades: ['Serviço de API com fetch', 'Filtro por categoria', 'Favoritos com localStorage'],
+                        stack: ['JS', 'ESM', 'Fetch'],
+                        nextStep: 'Migrar para um framework (React/Vue) mantendo a arquitetura.'
+                    }
+                ]
+            },
+            {
+                icone: '🟦',
+                etiqueta: 'TypeScript',
+                nome: 'TypeScript & Arquitetura',
+                nivel: 'Nível: Intermediário',
+                badgeColor: 'bg-blue-500 text-black',
+                descricao: 'Tipagem estática para escalar: interfaces, generics, union types e padrões de organização. Integração com bundlers.',
+                topicos: [
+                    'Tipos básicos, interfaces e tipos utilitários',
+                    'Generics e composição de tipos',
+                    'Narrowing e guardas de tipo',
+                    'Configuração de TS + Vite',
+                    'Separação de camadas e contratos (DTOs)'
+                ],
+                stack: ['TypeScript', 'Vite'],
+                projetos: [
+                    {
+                        nome: 'SDK Front‑End de API',
+                        tipo: 'Projeto prático',
+                        resumo: 'Crie um cliente tipado para uma API REST (ou mock).',
+                        fase: 'TypeScript & Arquitetura',
+                        dificuldade: 'intermediario',
+                        badgeNivel: 'Intermediário • TS',
+                        descricaoLonga: 'Implemente um pacote TS com tipos, funções e testes unitários (básicos) para acessar endpoints e validar respostas.',
+                        funcionalidades: ['Tipos de Request/Response', 'Zod/Yup (opcional)', 'Build com Vite/tsup'],
+                        stack: ['TS', 'Vite', 'Jest/Vitest (opcional)'],
+                        nextStep: 'Consumir o SDK no projeto do framework (React/Vue).'
+                    }
+                ]
+            },
+            {
+                icone: '⚛️',
+                etiqueta: 'Framework',
+                nome: 'React/Vue + Estado & Rotas',
+                nivel: 'Nível: Avançado',
+                badgeColor: 'bg-emerald-400 text-black',
+                descricao: 'Framework SPA, roteamento, estado global e componentes reutilizáveis. Estilo com Tailwind/shadcn e acessibilidade.',
+                topicos: [
+                    'Fundamentos de componentes e props',
+                    'Gerenciamento de estado (Context/Zustand, Pinia/Vuex)',
+                    'Roteamento (React Router / Vue Router)',
+                    'Formulários e validação',
+                    'UI kits (shadcn/ui) e acessibilidade em componentes'
+                ],
+                stack: ['React/Vue', 'Router', 'Estado', 'Tailwind'],
+                projetos: [
+                    {
+                        nome: 'SPA de Cursos com Auth',
+                        tipo: 'Projeto Framework',
+                        resumo: 'Aplicação com login, listagem de cursos e matrícula.',
+                        fase: 'React/Vue + Estado & Rotas',
+                        dificuldade: 'avancado',
+                        badgeNivel: 'Avançado • SPA',
+                        descricaoLonga: 'Crie uma SPA com áreas públicas e privadas, rotas protegidas, listagem paginada e formulário de matrícula com validação.',
+                        funcionalidades: ['Login/Logout', 'Rotas privadas', 'Lista + detalhes com filtros'],
+                        stack: ['React/Vue', 'Router', 'Estado', 'Tailwind'],
+                        nextStep: 'Adicionar testes de componentes com Testing Library.'
+                    },
+                    {
+                        nome: 'Painel Admin + CRUD',
+                        tipo: 'Projeto Framework',
+                        resumo: 'CRUD completo consumindo uma API (real ou mock).',
+                        fase: 'React/Vue + Estado & Rotas',
+                        dificuldade: 'avancado',
+                        badgeNivel: 'Avançado • CRUD',
+                        descricaoLonga: 'Implemente tabelas, busca, filtros, paginação e modais de criação/edição, mantendo estado global sincronizado.',
+                        funcionalidades: ['Tabela com paginação', 'Filtros e busca', 'Modal de cadastro/edição'],
+                        stack: ['React/Vue', 'Estado', 'API'],
+                        nextStep: 'Medir performance com Profiler e Lighthouse.'
+                    }
+                ]
+            },
+            {
+                icone: '🚀',
+                etiqueta: 'Qualidade & Deploy',
+                nome: 'Testes, Performance e DevOps Front‑End',
+                nivel: 'Nível: Avançado',
+                badgeColor: 'bg-sky-400 text-black',
+                descricao: 'Garanta qualidade com testes, lint, formatação; otimize performance e publique com CI/CD. Observabilidade básica.',
+                topicos: [
+                    'ESLint, Prettier e Husky (pré‑commit)',
+                    'Jest/Vitest + Testing Library (unidade e componentes)',
+                    'Performance: code‑splitting, lazy, imagens e Web Vitals',
+                    'Acessibilidade (ARIA, axe, Lighthouse)',
+                    'CI/CD (GitHub Actions) e deploy (Vercel/Netlify)'
+                ],
+                stack: ['ESLint', 'Prettier', 'Testing', 'CI/CD', 'Vercel'],
+                projetos: [
+                    {
+                        nome: 'Projeto Final — SPA Completa',
+                        tipo: 'Deploy',
+                        resumo: 'Aplicação completa com autenticação, CRUD e testes.',
+                        fase: 'Testes, Performance e DevOps Front‑End',
+                        dificuldade: 'avancado',
+                        badgeNivel: 'Avançado • Produção',
+                        descricaoLonga: 'Una tudo em uma SPA com testes, métricas de performance e deploy automatizado. Documente setup e scripts.',
+                        funcionalidades: ['Pipelines CI', 'Testes essenciais', 'Lighthouse ≥ 90'],
+                        stack: ['React/Vue', 'Vite', 'CI/CD'],
+                        nextStep: 'Adicionar monitoramento (Sentry/LogRocket) e feature flags (opcional).'
+                    }
+                ]
+            }
+        ];
+
+        // Flatten de projetos para o modo "projetos"
+        const allProjects = phases.flatMap((fase) => fase.projetos.map((p) => ({ ...p, fase: fase.nome })));
+
+        return {
+            phases,
+            selectedPhaseIndex: 0,
+            openPhase: 0,
+            viewMode: 'fases',
+            selectedProject: null,
+            filterDifficulty: 'todos',
+            selectPhase(index) {
+                this.selectedPhaseIndex = index;
+                this.openPhase = index;
+                this.selectedProject = null;
+            },
+            togglePhase(index) {
+                this.openPhase = this.openPhase === index ? -1 : index;
+                this.selectedPhaseIndex = index;
+            },
+            showProjectPreview(project) {
+                this.selectedProject = project;
+            },
+            progressPercent() {
+                if (!this.phases.length) return 0;
+                return ((this.selectedPhaseIndex + 1) / this.phases.length) * 100;
+            },
+            toggleView() {
+                this.viewMode = this.viewMode === 'fases' ? 'projetos' : 'fases';
+                this.selectedProject = null;
+            },
+            filteredProjects() {
+                if (this.filterDifficulty === 'todos') return allProjects;
+                return allProjects.filter((p) => p.dificuldade === this.filterDifficulty);
+            }
+        };
+    }
+</script>
+</body>
+</html>
